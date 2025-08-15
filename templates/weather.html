@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Weather Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="weather-bg" data-bg="{{ url_for('static', filename='bg/' + bg_image) }}">
+  <div class="page">
+    <div class="container">
+      <h1>🌍 Weather Dashboard</h1>
+
+      <form method="post" class="search-box" id="searchForm">
+        <input type="text" name="city" placeholder="City/locality or 'lat,lon' (e.g. 16.6152,80.8393)" required>
+        <input type="hidden" name="lat" id="latField">
+        <input type="hidden" name="lon" id="lonField">
+        <button type="submit">Search</button>
+        <button type="button" id="geoBtn" class="secondary">Use My Location</button>
+      </form>
+
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      {% if weather %}
+        <div class="current-weather card">
+          <h2>{{ weather.city }}</h2>
+          <img src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png" alt="icon">
+          <h3>{{ weather.temp }}°C <span class="muted">(Feels {{ weather.feels_like }}°C)</span></h3>
+          <p>{{ weather.description }}</p>
+          <p>💧 {{ weather.humidity }}% | 🌬 {{ weather.wind_speed }} m/s</p>
+          <p>Pressure {{ weather.pressure }} hPa | ☁ {{ weather.clouds }}%</p>
+          <p>🌅 {{ weather.sunrise }} | 🌇 {{ weather.sunset }}</p>
+        </div>
+
+        {% if aqi %}
+        <div class="card">
+          <h3>Air Quality Index: {{ aqi.value }} — {{ aqi.desc }}</h3>
+          <p>PM2.5: {{ aqi.pm2_5 }} μg/m³ | PM10: {{ aqi.pm10 }} μg/m³</p>
+        </div>
+        {% endif %}
+
+        {% if forecast %}
+        <div class="card">
+          <h3>Next 24 Hours</h3>
+          <div class="forecast-list">
+            {% for f in forecast %}
+            <div class="forecast-item">
+              <p>{{ f.time }}</p>
+              <img src="https://openweathermap.org/img/wn/{{ f.icon }}.png" alt="">
+              <p>{{ f.temp }}°C</p>
+              <p class="muted">{{ f.desc }}</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      {% else %}
+        <p class="muted">Enter a location above to see the weather details.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    // Always apply the background (default.png) — and keep it even after search
+    document.addEventListener("DOMContentLoaded", function() {
+      const body = document.body;
+      const bgUrl = body.getAttribute("data-bg"); // Flask sets this to default.png
+      if (bgUrl) {
+        body.style.backgroundImage = `url('${bgUrl}')`;
+        body.style.backgroundSize = "cover";
+        body.style.backgroundPosition = "center";
+        body.style.backgroundRepeat = "no-repeat";
+        body.style.backgroundAttachment = "fixed";
+      }
+    });
+
+    // Geolocation -> fill hidden lat/lon and submit
+    document.getElementById("geoBtn").addEventListener("click", function () {
+      if (!navigator.geolocation) return alert("Geolocation not supported.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById("latField").value = pos.coords.latitude;
+          document.getElementById("lonField").value = pos.coords.longitude;
+          document.getElementById("searchForm").submit();
+        },
+        () => alert("Could not get your location.")
+      );
+    });
+  </script>
+</body>
+</html>
